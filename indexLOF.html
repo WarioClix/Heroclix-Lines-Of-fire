@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>HeroClix Gijón Team · Líneas de Fuego</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HC Gijón LoF" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #162033;
+      --border: #2e3f5e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #38bdf8;
+      --bad: #ef4444;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 9px env(safe-area-inset-bottom) 9px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      gap: 6px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 4px;
+      gap: 6px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .team-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1.5px solid #eab308;
+      background: #0f172a;
+      flex-shrink: 0;
+      object-fit: cover;
+      display: block;
+    }
+    .brand-titles {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #facc15;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: 0.96rem;
+      margin: 0;
+      font-weight: 800;
+    }
+    .badge {
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .picker-box, .status-box, .unit-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .picker-row, .unit-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .compact-input, .compact-select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      min-height: 34px;
+    }
+    .compact-input { width: 38%; }
+    .compact-select { flex: 1; font-weight: 700; }
+    .btn-save-map {
+      background: #0369a1;
+      border-color: #38bdf8;
+      color: #fff;
+      padding: 6px 9px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .picker-meta, .status-sub {
+      font-size: 0.68rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .status-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+    .clear { color: var(--ok); }
+    .blocked { color: var(--bad); }
+    .def-pill {
+      background: rgba(2, 132, 199, 0.24);
+      border: 1px solid #38bdf8;
+      color: #bae6fd;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .unit-tag {
+      font-size: 0.71rem;
+      font-weight: 800;
+      min-width: 72px;
+    }
+    .unit-tag.att { color: #38bdf8; }
+    .unit-tag.tgt { color: #fb7185; }
+    .pill-group { display: flex; gap: 3px; flex-wrap: wrap; }
+    .pill {
+      padding: 4px 6px;
+      font-size: 0.66rem;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .pill.active-att { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .pill.active-tgt { background: #be123c; border-color: #fb7185; color: #fff; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .board-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #050811;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 5px;
+      overflow: hidden;
+      min-height: 220px;
+    }
+    svg#board {
+      width: 100%;
+      height: auto;
+      max-height: 45dvh;
+      touch-action: manipulation;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 9px;
+      justify-content: center;
+      font-size: 0.68rem;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-left">
+      <img id="gijonTeamLogo" src="data:image/jpeg;base64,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" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='./logo.png';}" alt="HeroClix Gijón Team" class="team-logo" />
+      <div class="brand-titles">
+        <span class="brand-sub">HeroClix Gijón Team</span>
+        <h1>Líneas de Fuego</h1>
+      </div>
+    </div>
+    <span class="badge" id="metaBadge">16×16 · Directa</span>
+  </header>
+
+  <div class="picker-box">
+    <div class="picker-row">
+      <select id="mapSelect" class="compact-select" aria-label="Mapa correspondiente al set"></select>
+      <button type="button" id="btnSaveMap" class="btn-save-map">Guardar mapa</button>
+    </div>
+    <div class="picker-row">
+      <input type="text" id="setSearch" class="compact-input" placeholder="Buscar/filtrar set..." autocomplete="off" />
+      <select id="setSelect" class="compact-select" aria-label="Colección o set de HeroClix"></select>
+    </div>
+    <div class="picker-row">
+      <button type="button" id="btnShareLink" style="flex:1; background:#0f766e; border-color:#2dd4bf; color:#fff; font-weight:800;">Copiar enlace mapa</button>
+      <button type="button" id="btnExportJson" style="flex:1; background:#1e293b; border-color:#38bdf8; color:#bae6fd; font-weight:800;">Exportar JSON</button>
+      <button type="button" id="btnImportJson" style="flex:1; background:#1e293b; border-color:#a855f7; color:#e9d5ff; font-weight:800;">Importar JSON</button>
+    </div>
+    <div class="picker-meta">
+      <span id="pickerStatus">Mapas del set</span>
+      <span id="setCount">Colecciones</span>
+    </div>
+  </div>
+
+  <div class="status-box">
+    <div class="status-top">
+      <span id="statusMain" class="clear">CON LÍNEA DE VISIÓN</span>
+      <span id="defBadge" class="def-pill" style="display:none;">DEF +1 (O)</span>
+      <span id="distMain">Alcance: 8</span>
+    </div>
+    <div class="status-sub" id="statusDetail">Atacante (Standard 1×1) N0 → Objetivo (Standard 1×1) N0</div>
+  </div>
+
+  <div class="unit-panel">
+    <div class="unit-row">
+      <span class="unit-tag att">ATACANTE:</span>
+      <div class="pill-group" id="attClassGroup">
+        <button class="pill" data-who="att" data-class="tiny">Tiny</button>
+        <button class="pill active-att" data-who="att" data-class="standard">Standard</button>
+        <button class="pill" data-who="att" data-class="giant">Gigante</button>
+        <button class="pill" data-who="att" data-class="colossal">Colosal</button>
+      </div>
+      <div class="pill-group" id="attBaseGroup">
+        <button class="pill active-att" data-who="att" data-base="1x1">1×1</button>
+        <button class="pill" data-who="att" data-base="2x1">2×1</button>
+        <button class="pill" data-who="att" data-base="1x2">1×2</button>
+        <button class="pill" data-who="att" data-base="2x2">2×2</button>
+      </div>
+    </div>
+
+    <div class="unit-row">
+      <span class="unit-tag tgt">OBJETIVO:</span>
+      <div class="pill-group" id="tgtClassGroup">
+        <button class="pill" data-who="tgt" data-class="tiny">Tiny</button>
+        <button class="pill active-tgt" data-who="tgt" data-class="standard">Standard</button>
+        <button class="pill" data-who="tgt" data-class="giant">Gigante</button>
+        <button class="pill" data-who="tgt" data-class="colossal">Colosal</button>
+      </div>
+      <div class="pill-group" id="tgtBaseGroup">
+        <button class="pill active-tgt" data-who="tgt" data-base="1x1">1×1</button>
+        <button class="pill" data-who="tgt" data-base="2x1">2×1</button>
+        <button class="pill" data-who="tgt" data-base="1x2">1×2</button>
+        <button class="pill" data-who="tgt" data-base="2x2">2×2</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <button class="active" data-tool="attacker">Mover A</button>
+    <button data-tool="target">Mover O</button>
+    <button data-tool="blocking">Bloqueado</button>
+    <button data-tool="hindering">Hindering</button>
+    <button data-tool="elev">Elevación (+1..+3)</button>
+    <button data-tool="clear">Borrar / N0</button>
+  </div>
+
+  <div class="grid-4">
+    <button id="btnMode">Directa</button>
+    <button id="btnGrid">Mapa 16×16</button>
+    <button id="btnPreset">Escena</button>
+    <button id="btnClearMap">Limpiar</button>
+  </div>
+
+  <div class="board-wrap">
+    <svg id="board" viewBox="0 0 480 480"></svg>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:#38bdf8"></i>Con LoF (Azul)</span>
+    <span><i class="dot" style="background:#ef4444"></i>Sin LoF (Roja)</span>
+    <span><i class="dot" style="background:#7f1d1d"></i>Bloqueado</span>
+    <span><i class="dot" style="background:#15803d"></i>Hindering (+1 DEF)</span>
+    <span><i class="dot" style="background:#b45309"></i>Altura +1/+2/+3</span>
+  </div>
+
+  <script>
+    const HC_SETS = [{"name": "Secret Wars", "date": "Jun 30, 2027", "units": "1 unit"}, {"name": "DC 25th Anniversary", "date": "Mar 31, 2027", "units": "2 units"}, {"name": "The Long Halloween", "date": "Mar 31, 2027", "units": "2 units"}, {"name": "Marvel 25th Anniversary", "date": "Dec 31, 2026", "units": "8 units"}, {"name": "Dungeons & Dragons HeroClix 400", "date": "Oct 14, 2026", "units": "10 units"}, {"name": "Dungeons & Dragons Series One", "date": "Oct 14, 2026", "units": "136 units"}, {"name": "Thunderbolts", "date": "Sep 9, 2026", "units": "130 units"}, {"name": "Hasbro Iconix", "date": "Sep 1, 2026", "units": "15 units"}, {"name": "Stranger Things Iconix", "date": "Aug 1, 2026", "units": "7 units"}, {"name": "Fight for Gotham City", "date": "Jul 8, 2026", "units": "165 units"}, {"name": "Venom", "date": "Apr 1, 2026", "units": "103 units"}, {"name": "DC Starter 2026", "date": "Feb 12, 2026", "units": "15 units"}, {"name": "Marvel Starter 2026", "date": "Feb 12, 2026", "units": "15 units"}, {"name": "House of X", "date": "Jan 6, 2021", "units": "139 units"}, {"name": "X-Men '97", "date": "Oct 29, 2025", "units": "84 units"}, {"name": "Spider-Verse", "date": "Mar 5, 2025", "units": "100 units"}, {"name": "Fantastic Four", "date": "Jul 22, 2020", "units": "73 units"}, {"name": "Avengers", "date": "Jun 1, 2007", "units": "90 units"}, {"name": "Batman", "date": "Nov 14, 2012", "units": "99 units"}, {"name": "Justice League Unlimited", "date": "May 27, 2020", "units": "208 units"}];
+    const BUILTIN_MAPS = [{"id": "gotham_streets", "name": "Gotham City Streets (16\u00d716)", "cols": 16, "rows": 16, "sets": ["Fight for Gotham City", "Batman"], "cells": [{"x": 4, "y": 5, "type": "blocking", "elev": 0}, {"x": 5, "y": 5, "type": "blocking", "elev": 0}, {"x": 6, "y": 9, "type": "hindering", "elev": 0}, {"x": 7, "y": 9, "type": "hindering", "elev": 0}, {"x": 10, "y": 6, "type": "normal", "elev": 1}, {"x": 11, "y": 6, "type": "normal", "elev": 1}, {"x": 8, "y": 11, "type": "normal", "elev": 2}]}, {"id": "wayne_manor_grounds", "name": "Wayne Manor & Batcave (24\u00d716)", "cols": 24, "rows": 16, "sets": ["Fight for Gotham City", "Batman"], "cells": [{"x": 6, "y": 5, "type": "normal", "elev": 1}, {"x": 9, "y": 8, "type": "blocking", "elev": 0}, {"x": 12, "y": 7, "type": "hindering", "elev": 0}, {"x": 15, "y": 10, "type": "normal", "elev": 2}, {"x": 18, "y": 6, "type": "blocking", "elev": 0}]}, {"id": "krakoa_sanctuary", "name": "Krakoa Sanctuary (16\u00d716)", "cols": 16, "rows": 16, "sets": ["House of X", "X-Men '97"], "cells": [{"x": 5, "y": 6, "type": "hindering", "elev": 0}, {"x": 6, "y": 6, "type": "hindering", "elev": 0}, {"x": 8, "y": 5, "type": "normal", "elev": 1}, {"x": 8, "y": 6, "type": "normal", "elev": 2}, {"x": 10, "y": 10, "type": "blocking", "elev": 0}, {"x": 11, "y": 10, "type": "blocking", "elev": 0}]}, {"id": "baxter_lab", "name": "Baxter Building Lab (24\u00d716)", "cols": 24, "rows": 16, "sets": ["Fantastic Four", "Avengers", "Thunderbolts"], "cells": [{"x": 7, "y": 6, "type": "blocking", "elev": 0}, {"x": 7, "y": 7, "type": "blocking", "elev": 0}, {"x": 11, "y": 8, "type": "hindering", "elev": 0}, {"x": 12, "y": 8, "type": "hindering", "elev": 0}, {"x": 15, "y": 5, "type": "normal", "elev": 1}, {"x": 16, "y": 5, "type": "normal", "elev": 2}, {"x": 18, "y": 11, "type": "normal", "elev": 3}]}, {"id": "dark_dimension", "name": "Dark Dimension Nexus (16\u00d716)", "cols": 16, "rows": 16, "sets": ["Venom", "Spider-Verse"], "cells": [{"x": 4, "y": 8, "type": "normal", "elev": 2}, {"x": 7, "y": 7, "type": "blocking", "elev": 0}, {"x": 8, "y": 7, "type": "hindering", "elev": 0}, {"x": 11, "y": 4, "type": "normal", "elev": 1}]}];
+    const STORAGE_KEY = 'heroclix_custom_maps_v26';
+
+    let memoryCustomMaps = [];
+
+    const mapSelect = document.getElementById('mapSelect');
+    const btnSaveMap = document.getElementById('btnSaveMap');
+    const setSearch = document.getElementById('setSearch');
+    const setSelect = document.getElementById('setSelect');
+    const pickerStatus = document.getElementById('pickerStatus');
+    const setCount = document.getElementById('setCount');
+    const svg = document.getElementById('board');
+    const statusMain = document.getElementById('statusMain');
+    const defBadge = document.getElementById('defBadge');
+    const distMain = document.getElementById('distMain');
+    const statusDetail = document.getElementById('statusDetail');
+    const metaBadge = document.getElementById('metaBadge');
+
+    const SIZE_META = {
+      tiny:     { label: 'Tiny',     heightBonus: 0, isTiny: true,  isGiantOrMore: false, isColossal: false },
+      standard: { label: 'Standard', heightBonus: 0, isTiny: false, isGiantOrMore: false, isColossal: false },
+      giant:    { label: 'Gigante',  heightBonus: 1, isTiny: false, isGiantOrMore: true,  isColossal: false },
+      colossal: { label: 'Colosal',  heightBonus: 2, isTiny: false, isGiantOrMore: true,  isColossal: true }
+    };
+
+    let cols = 16;
+    let rows = 16;
+    let tool = 'attacker';
+    let mode = 'direct';
+    let attacker = { x: 2, y: 12, w: 1, h: 1, sizeClass: 'standard' };
+    let target   = { x: 12, y: 3, w: 1, h: 1, sizeClass: 'standard' };
+    let cells = new Map();
+
+    function colLetter(x) {
+      let n = x + 1, s = '';
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        s = String.fromCharCode(65 + rem) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    }
+
+    function cellName(x, y) {
+      return `${colLetter(x)}${y + 1}`;
+    }
+
+    function getCustomMaps() {
+      try {
+        const raw = window.localStorage ? localStorage.getItem(STORAGE_KEY) : null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            memoryCustomMaps = parsed;
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return memoryCustomMaps;
+    }
+
+    function getAllMaps() {
+      return [...getCustomMaps(), ...BUILTIN_MAPS];
+    }
+
+    function saveCustomMap(name) {
+      const currentSet = setSelect.value || 'General';
+      const list = [...getCustomMaps()];
+      const serializedCells = [];
+      cells.forEach((data, key) => {
+        const [x, y] = key.split(',').map(Number);
+        serializedCells.push({ x, y, type: data.type, elev: data.elev });
+      });
+      const id = 'custom_' + Date.now();
+      list.unshift({
+        id,
+        name: `${name} (${cols}×${rows})`,
+        cols,
+        rows,
+        sets: [currentSet],
+        cells: serializedCells
+      });
+      memoryCustomMaps = list;
+      try {
+        if (window.localStorage) localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+      populateMapsForSet(currentSet, id);
+    }
+
+    function getMapsForSet(setName) {
+      const custom = getCustomMaps().filter(m =>
+        !Array.isArray(m.sets) || m.sets.length === 0 || m.sets.includes(setName)
+      );
+      const exact = BUILTIN_MAPS.filter(m =>
+        Array.isArray(m.sets) && m.sets.includes(setName)
+      );
+      if (exact.length > 0 || custom.length > 0) {
+        return [...custom, ...exact];
+      }
+      return BUILTIN_MAPS.map(m => ({
+        ...m,
+        id: `${m.id}__${encodeURIComponent(setName)}`,
+        name: `${m.name} · ${setName}`
+      }));
+    }
+
+    function populateMapsForSet(setName, selectedId = null) {
+      const mapsForSet = getMapsForSet(setName);
+      mapSelect.innerHTML = '';
+      mapsForSet.forEach((m, idx) => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.name;
+        if ((selectedId && m.id === selectedId) || (!selectedId && idx === 0)) {
+          opt.selected = true;
+        }
+        mapSelect.appendChild(opt);
+      });
+      if (!mapSelect.value && mapSelect.options.length > 0) {
+        mapSelect.options[0].selected = true;
+      }
+      applyMapById(mapSelect.value, setName);
+    }
+
+    function applyMapById(mapId, setName = null) {
+      const activeSet = setName || setSelect.value || 'General';
+      const pool = [...getCustomMaps(), ...BUILTIN_MAPS, ...getMapsForSet(activeSet)];
+      const found = pool.find(m => m.id === mapId) || pool[0] || BUILTIN_MAPS[0];
+      cols = found.cols || 16;
+      rows = found.rows || 16;
+      document.getElementById('btnGrid').textContent = `Mapa ${cols}×${rows}`;
+      cells.clear();
+      for (const item of (found.cells || [])) {
+        setCell(item.x, item.y, { type: item.type || 'normal', elev: item.elev || 0 });
+      }
+      attacker = { ...attacker, x: 2, y: Math.min(rows - attacker.h, 12) };
+      target   = { ...target,   x: Math.min(cols - target.w, 12), y: 3 };
+      clampPiece(attacker);
+      clampPiece(target);
+      updateBadge();
+      updatePickerStatus();
+      render();
+    }
+
+    function populateSets(filterText = '', autoLoadFirstSetMap = true) {
+      const q = filterText.trim().toLowerCase();
+      const filtered = q
+        ? HC_SETS.filter(s => s.name.toLowerCase().includes(q) || s.date.toLowerCase().includes(q))
+        : HC_SETS;
+      const prevValue = setSelect.value;
+      setSelect.innerHTML = '';
+      filtered.forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = s.name;
+        opt.textContent = `${s.name} (${s.date.slice(-4)})`;
+        if ((idx === 0 && !prevValue) || s.name === prevValue) opt.selected = true;
+        setSelect.appendChild(opt);
+      });
+      if (!setSelect.value && setSelect.options.length > 0) {
+        setSelect.options[0].selected = true;
+      }
+      setCount.textContent = `${filtered.length}/${HC_SETS.length} sets`;
+      const activeSet = setSelect.value || (filtered[0] ? filtered[0].name : 'General');
+      if (autoLoadFirstSetMap) populateMapsForSet(activeSet);
+      else updatePickerStatus();
+    }
+
+    function updatePickerStatus() {
+      pickerStatus.textContent = `${mapSelect.options.length} mapa(s) para: ${setSelect.value || 'Set'}`;
+    }
+
+    mapSelect.addEventListener('change', (e) => applyMapById(e.target.value, setSelect.value));
+    btnSaveMap.addEventListener('click', () => {
+      const typed = prompt('Nombre para guardar este mapa en el set actual:', 'Mapa Set');
+      if (typed && typed.trim()) saveCustomMap(typed.trim());
+    });
+    setSearch.addEventListener('input', (e) => populateSets(e.target.value, true));
+    setSelect.addEventListener('change', (e) => populateMapsForSet(e.target.value));
+
+    function getCell(x, y) { return cells.get(`${x},${y}`) || { type: 'normal', elev: 0 }; }
+    function setCell(x, y, data) {
+      if (data.type === 'normal' && data.elev === 0) cells.delete(`${x},${y}`);
+      else cells.set(`${x},${y}`, data);
+    }
+    function clampPiece(piece) {
+      if (piece.x + piece.w > cols) piece.x = cols - piece.w;
+      if (piece.y + piece.h > rows) piece.y = rows - piece.h;
+      if (piece.x < 0) piece.x = 0;
+      if (piece.y < 0) piece.y = 0;
+    }
+    function piecesOverlap(a, b) {
+      return !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+    }
+    function getOccupiedSquares(piece) {
+      const sqs = [];
+      for (let dy = 0; dy < piece.h; dy++) {
+        for (let dx = 0; dx < piece.w; dx++) sqs.push({ x: piece.x + dx, y: piece.y + dy });
+      }
+      return sqs;
+    }
+    function getTerrainElevation(piece) {
+      let maxE = 0;
+      for (const sq of getOccupiedSquares(piece)) {
+        const e = getCell(sq.x, sq.y).elev;
+        if (e > maxE) maxE = e;
+      }
+      return maxE;
+    }
+    function getEffectiveElevation(piece) {
+      return getTerrainElevation(piece) + SIZE_META[piece.sizeClass].heightBonus;
+    }
+    function isPieceInHindering(piece) {
+      return getOccupiedSquares(piece).some(sq => getCell(sq.x, sq.y).type === 'hindering');
+    }
+    function isOwnSquare(piece, x, y) {
+      return x >= piece.x && x < piece.x + piece.w && y >= piece.y && y < piece.y + piece.h;
+    }
+
+    document.querySelectorAll('[data-class]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const who = btn.dataset.who, cls = btn.dataset.class;
+        if (who === 'att') {
+          document.querySelectorAll('#attClassGroup .pill').forEach(b => b.classList.remove('active-att'));
+          btn.classList.add('active-att');
+          attacker.sizeClass = cls;
+        } else {
+          document.querySelectorAll('#tgtClassGroup .pill').forEach(b => b.classList.remove('active-tgt'));
+          btn.classList.add('active-tgt');
+          target.sizeClass = cls;
+        }
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-base]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const who = btn.dataset.who, [w, h] = btn.dataset.base.split('x').map(Number);
+        if (who === 'att') {
+          document.querySelectorAll('#attBaseGroup .pill').forEach(b => b.classList.remove('active-att'));
+          btn.classList.add('active-att');
+          attacker.w = w; attacker.h = h;
+          clampPiece(attacker);
+          if (piecesOverlap(attacker, target)) attacker.x = Math.max(0, target.x - attacker.w);
+        } else {
+          document.querySelectorAll('#tgtBaseGroup .pill').forEach(b => b.classList.remove('active-tgt'));
+          btn.classList.add('active-tgt');
+          target.w = w; target.h = h;
+          clampPiece(target);
+          if (piecesOverlap(attacker, target)) target.x = Math.min(cols - target.w, attacker.x + attacker.w);
+        }
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-tool]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        tool = btn.dataset.tool;
+      });
+    });
+
+    document.getElementById('btnMode').addEventListener('click', (e) => {
+      mode = mode === 'direct' ? 'corner' : 'direct';
+      e.target.textContent = mode === 'direct' ? 'Directa' : 'Esquinas';
+      updateBadge();
+      render();
+    });
+
+    document.getElementById('btnGrid').addEventListener('click', (e) => {
+      if (cols === 16) {
+        cols = 24; rows = 16;
+        attacker = { ...attacker, x: 2, y: 12 };
+        target   = { ...target,   x: 20, y: 3 };
+        e.target.textContent = 'Mapa 24×16';
+      } else {
+        cols = 16; rows = 16;
+        attacker = { ...attacker, x: 2, y: 12 };
+        target   = { ...target,   x: 12, y: 3 };
+        e.target.textContent = 'Mapa 16×16';
+      }
+      clampPiece(attacker);
+      clampPiece(target);
+      updateBadge();
+      render();
+    });
+
+    document.getElementById('btnPreset').addEventListener('click', () => applyMapById(mapSelect.value, setSelect.value));
+    document.getElementById('btnClearMap').addEventListener('click', () => { cells.clear(); render(); });
+
+    function updateBadge() {
+      metaBadge.textContent = `${cols}×${rows} · ${mode === 'direct' ? 'Directa' : 'Esquinas'}`;
+    }
+
+    function onCellTap(x, y) {
+      const cur = { ...getCell(x, y) };
+      if (tool === 'attacker') {
+        const c = { ...attacker, x, y };
+        clampPiece(c);
+        if (!piecesOverlap(c, target)) attacker = c;
+      } else if (tool === 'target') {
+        const c = { ...target, x, y };
+        clampPiece(c);
+        if (!piecesOverlap(attacker, c)) target = c;
+      } else if (tool === 'clear') {
+        cells.delete(`${x},${y}`);
+      } else if (tool === 'elev') {
+        cur.elev = (cur.elev + 1) % 4;
+        setCell(x, y, cur);
+      } else if (tool === 'blocking') {
+        cur.type = cur.type === 'blocking' ? 'normal' : 'blocking';
+        setCell(x, y, cur);
+      } else if (tool === 'hindering') {
+        cur.type = cur.type === 'hindering' ? 'normal' : 'hindering';
+        setCell(x, y, cur);
+      }
+      render();
+    }
+
+    function segmentTouchesCellOrEdge(x1, y1, x2, y2, rx, ry, rw, rh) {
+      const eps = 1e-5;
+      const minX = rx - eps, maxX = rx + rw + eps, minY = ry - eps, maxY = ry + rh + eps;
+      let t0 = 0, t1 = 1;
+      const dx = x2 - x1, dy = y2 - y1;
+      const p = [-dx, dx, -dy, dy], q = [x1 - minX, maxX - x1, y1 - minY, maxY - y1];
+      for (let i = 0; i < 4; i++) {
+        if (Math.abs(p[i]) < 1e-9) {
+          if (q[i] < 0) return false;
+        } else {
+          const r = q[i] / p[i];
+          if (p[i] < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+          else { if (r < t0) return false; if (r < t1) t1 = r; }
+        }
+      }
+      return t0 <= t1;
+    }
+
+    function evaluateSegment(p1, p2, cellSize) {
+      const attTerrainElev = getTerrainElevation(attacker), tgtTerrainElev = getTerrainElevation(target);
+      const attEffElev = getEffectiveElevation(attacker), tgtEffElev = getEffectiveElevation(target);
+      const attMeta = SIZE_META[attacker.sizeClass];
+      let blocked = false, greenDefBonus = false, reasons = [], hitCells = [], passedElev2 = false;
+
+      cells.forEach((data, key) => {
+        const [cx, cy] = key.split(',').map(Number);
+        if (isOwnSquare(attacker, cx, cy) || isOwnSquare(target, cx, cy)) return;
+        if (!segmentTouchesCellOrEdge(p1.x, p1.y, p2.x, p2.y, cx * cellSize, cy * cellSize, cellSize, cellSize)) return;
+        const cname = cellName(cx, cy);
+        if (data.type === 'blocking') {
+          blocked = true; reasons.push(`Bloqueado ${cname}`);
+          hitCells.push({ x: cx, y: cy, name: cname, kind: 'blocking', elev: data.elev });
+        }
+        if (data.elev >= 2 && tgtTerrainElev === 0) {
+          passedElev2 = true; reasons.push(`Altura +${data.elev} ${cname}`);
+          hitCells.push({ x: cx, y: cy, name: cname, kind: 'elev_block', elev: data.elev });
+        }
+        if (data.elev > 0) {
+          const minEff = Math.min(attEffElev, tgtEffElev), maxEff = Math.max(attEffElev, tgtEffElev);
+          if (data.elev > maxEff || (attEffElev === tgtEffElev && data.elev > minEff)) {
+            blocked = true; reasons.push(`Altura +${data.elev} ${cname}`);
+            hitCells.push({ x: cx, y: cy, name: cname, kind: 'elev_block', elev: data.elev });
+          } else if (data.elev > minEff) {
+            greenDefBonus = true; reasons.push(`Cota +${data.elev} ${cname}`);
+            hitCells.push({ x: cx, y: cy, name: cname, kind: 'elev_edge', elev: data.elev });
+          } else {
+            hitCells.push({ x: cx, y: cy, name: cname, kind: 'elev', elev: data.elev });
+          }
+        }
+        if (data.type === 'hindering') {
+          const ignores = (attMeta.isColossal && data.elev <= 1) || (attMeta.isGiantOrMore && data.elev === 0 && attTerrainElev >= tgtTerrainElev);
+          if (!ignores) {
+            greenDefBonus = true; reasons.push(`Hindering ${cname}`);
+            hitCells.push({ x: cx, y: cy, name: cname, kind: 'hindering', elev: data.elev });
+          }
+        }
+      });
+
+      if (passedElev2) blocked = true;
+      if (!blocked && isPieceInHindering(target)) {
+        const ignoresOwn = attMeta.isColossal || (attMeta.isGiantOrMore && attTerrainElev > tgtTerrainElev);
+        if (!ignoresOwn) { greenDefBonus = true; reasons.push(`Objetivo en Hindering (${cellName(target.x, target.y)})`); }
+      }
+      if (blocked) greenDefBonus = false;
+
+      return { p1, p2, blocked, greenDefBonus, reasons, hitCells, attTerrainElev, tgtTerrainElev, attEffElev, tgtEffElev };
+    }
+
+    function getPiecePoints(piece, s) {
+      if (mode === 'direct') return [{ x: (piece.x + piece.w / 2) * s, y: (piece.y + piece.h / 2) * s }];
+      return [
+        { x: piece.x * s, y: piece.y * s },
+        { x: (piece.x + piece.w) * s, y: piece.y * s },
+        { x: piece.x * s, y: (piece.y + piece.h) * s },
+        { x: (piece.x + piece.w) * s, y: (piece.y + piece.h) * s }
+      ];
+    }
+
+    function getDistanceSquares(a, b) {
+      let minDist = Infinity;
+      for (const sqA of getOccupiedSquares(a)) {
+        for (const sqB of getOccupiedSquares(b)) {
+          const d = Math.max(Math.abs(sqA.x - sqB.x), Math.abs(sqA.y - sqB.y));
+          if (d < minDist) minDist = d;
+        }
+      }
+      return minDist;
+    }
+
+    function getClassShort(cls) {
+      return cls === 'tiny' ? 'T' : cls === 'giant' ? 'G' : cls === 'colossal' ? 'C' : 'S';
+    }
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    function render() {
+      const cellSize = 30, width = cols * cellSize, height = rows * cellSize;
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svg.innerHTML = '';
+
+      const cellsGroup = createSvgEl('g');
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const c = getCell(x, y);
+          let fill = (x + y) % 2 === 0 ? '#0f172a' : '#131d33';
+          if (c.elev === 1) fill = '#78350f';
+          if (c.elev === 2) fill = '#9a3412';
+          if (c.elev === 3) fill = '#c2410c';
+          if (c.type === 'hindering') fill = '#14532d';
+          if (c.type === 'blocking') fill = '#7f1d1d';
+
+          const rect = createSvgEl('rect', { x: x * cellSize, y: y * cellSize, width: cellSize, height: cellSize, fill });
+          rect.addEventListener('click', () => onCellTap(x, y));
+          cellsGroup.appendChild(rect);
+
+          const coord = createSvgEl('text', { x: x * cellSize + 3, y: y * cellSize + 8, fill: '#64748b', 'font-size': '6.5', style: 'pointer-events:none;' });
+          coord.textContent = cellName(x, y);
+          cellsGroup.appendChild(coord);
+
+          if (c.elev > 0 || c.type !== 'normal') {
+            const tag = c.type === 'blocking' ? (c.elev > 0 ? `B+${c.elev}` : 'BLK') : c.type === 'hindering' ? (c.elev > 0 ? `H+${c.elev}` : 'HND') : `+${c.elev}`;
+            const lbl = createSvgEl('text', { x: x * cellSize + cellSize / 2, y: y * cellSize + cellSize - 4, 'text-anchor': 'middle', fill: '#fde68a', 'font-size': '8', 'font-weight': '700', style: 'pointer-events:none;' });
+            lbl.textContent = tag;
+            cellsGroup.appendChild(lbl);
+          }
+        }
+      }
+      svg.appendChild(cellsGroup);
+
+      const gridGroup = createSvgEl('g', { stroke: '#3b4f73', 'stroke-width': '1', style: 'pointer-events:none;' });
+      for (let x = 0; x <= cols; x++) gridGroup.appendChild(createSvgEl('line', { x1: x * cellSize, y1: 0, x2: x * cellSize, y2: height }));
+      for (let y = 0; y <= rows; y++) gridGroup.appendChild(createSvgEl('line', { x1: 0, y1: y * cellSize, x2: width, y2: y * cellSize }));
+      svg.appendChild(gridGroup);
+
+      const ptsA = getPiecePoints(attacker, cellSize), ptsB = getPiecePoints(target, cellSize), allLines = [];
+      for (const a of ptsA) for (const b of ptsB) allLines.push(evaluateSegment(a, b, cellSize));
+      const best = allLines.find(r => !r.blocked && !r.greenDefBonus) || allLines.find(r => !r.blocked) || allLines[0];
+
+      const lineGroup = createSvgEl('g', { style: 'pointer-events:none;' });
+      lineGroup.appendChild(createSvgEl('line', {
+        x1: best.p1.x, y1: best.p1.y, x2: best.p2.x, y2: best.p2.y,
+        stroke: best.blocked ? '#ef4444' : '#38bdf8', 'stroke-width': '5.5', 'stroke-linecap': 'round'
+      }));
+      svg.appendChild(lineGroup);
+
+      const piecesGroup = createSvgEl('g', { style: 'pointer-events:none;' });
+      const drawBase = (piece, fill, stroke, code, terrainElev, showDefBonus) => {
+        const g = createSvgEl('g');
+        const pad = piece.sizeClass === 'tiny' ? 6 : 2.5;
+        g.appendChild(createSvgEl('rect', {
+          x: piece.x * cellSize + pad, y: piece.y * cellSize + pad,
+          width: piece.w * cellSize - pad * 2, height: piece.h * cellSize - pad * 2,
+          rx: piece.w === 1 && piece.h === 1 ? (cellSize - pad * 2) / 2 : 9,
+          fill, stroke, 'stroke-width': piece.sizeClass === 'colossal' ? '3.5' : '2.5'
+        }));
+        const txt = createSvgEl('text', {
+          x: (piece.x + piece.w / 2) * cellSize, y: (piece.y + piece.h / 2) * cellSize + 3.5,
+          'text-anchor': 'middle', fill: '#fff', 'font-size': '9', 'font-weight': '800'
+        });
+        txt.textContent = `${code}[${getClassShort(piece.sizeClass)}]${terrainElev > 0 ? `+${terrainElev}` : ''}`;
+        g.appendChild(txt);
+        piecesGroup.appendChild(g);
+      };
+      drawBase(attacker, '#0284c7', '#e0f2fe', 'A', best.attTerrainElev, false);
+      drawBase(target, '#e11d48', '#ffe4e6', 'O', best.tgtTerrainElev, !best.blocked && best.greenDefBonus);
+      svg.appendChild(piecesGroup);
+
+      distMain.textContent = `Alcance: ${getDistanceSquares(attacker, target)}`;
+      if (best.blocked) {
+        statusMain.textContent = 'SIN LÍNEA DE VISIÓN';
+        statusMain.className = 'blocked';
+        defBadge.style.display = 'none';
+      } else if (best.greenDefBonus) {
+        statusMain.textContent = 'CON LÍNEA DE VISIÓN (AZUL · +1 DEF)';
+        statusMain.className = 'clear';
+        defBadge.style.display = 'inline-block';
+        defBadge.textContent = '+1 DEF (O)';
+      } else {
+        statusMain.textContent = 'CON LÍNEA DE VISIÓN';
+        statusMain.className = 'clear';
+        defBadge.style.display = 'none';
+      }
+      statusDetail.textContent = `A:${cellName(attacker.x, attacker.y)} (${SIZE_META[attacker.sizeClass].label} ${attacker.w}×${attacker.h}) → O:${cellName(target.x, target.y)} (${SIZE_META[target.sizeClass].label} ${target.w}×${target.h})`;
+    }
+
+    function buildCurrentSnapshot() {
+      const serializedCells = [];
+      cells.forEach((data, key) => {
+        const [x, y] = key.split(',').map(Number);
+        serializedCells.push({ x, y, type: data.type, elev: data.elev });
+      });
+      const currentMapObj = getAllMaps().find(m => m.id === mapSelect.value);
+      return {
+        v: 26,
+        name: currentMapObj ? currentMapObj.name : `Mapa Comunidad (${cols}×${rows})`,
+        set: setSelect.value || 'General',
+        cols, rows, mode,
+        attacker: { ...attacker }, target: { ...target },
+        cells: serializedCells
+      };
+    }
+
+    function applySnapshot(snap, saveToCustom = true) {
+      if (!snap || typeof snap !== 'object') return false;
+      cols = Number(snap.cols) === 24 ? 24 : 16; rows = 16;
+      document.getElementById('btnGrid').textContent = `Mapa ${cols}×${rows}`;
+      if (snap.mode === 'corner' || snap.mode === 'direct') {
+        mode = snap.mode;
+        document.getElementById('btnMode').textContent = mode === 'direct' ? 'Directa' : 'Esquinas';
+      }
+      cells.clear();
+      if (Array.isArray(snap.cells)) {
+        snap.cells.forEach(item => {
+          if (typeof item.x === 'number' && typeof item.y === 'number') {
+            setCell(item.x, item.y, { type: item.type || 'normal', elev: Number(item.elev) || 0 });
+          }
+        });
+      }
+      if (snap.attacker) attacker = { ...attacker, ...snap.attacker };
+      if (snap.target) target = { ...target, ...snap.target };
+      clampPiece(attacker); clampPiece(target);
+      if (saveToCustom && snap.name) saveCustomMap(snap.name.replace(/\s*\(\d+×\d+\)\s*$/, ''));
+      updateBadge(); updatePickerStatus(); render();
+      return true;
+    }
+
+    function encodeSnapshotToHash(snap) {
+      const bytes = new TextEncoder().encode(JSON.stringify(snap));
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeSnapshotFromHash(hashStr) {
+      try {
+        let b64 = hashStr.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch (e) { return null; }
+    }
+
+    async function copyTextSafe(text, okMsg) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          pickerStatus.textContent = okMsg;
+          return;
+        }
+      } catch (e) {}
+      prompt('Copia este código/enlace para compartirlo:', text);
+    }
+
+    document.getElementById('btnShareLink').addEventListener('click', () => {
+      const encoded = encodeSnapshotToHash(buildCurrentSnapshot());
+      const shareUrl = `${window.location.href.split('#')[0]}#map=${encoded}`;
+      copyTextSafe(shareUrl, 'Enlace del mapa copiado');
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      copyTextSafe(JSON.stringify(buildCurrentSnapshot()), 'JSON del mapa copiado');
+    });
+
+    document.getElementById('btnImportJson').addEventListener('click', () => {
+      const raw = prompt('Pega aquí el JSON del mapa (o enlace con #map=...):');
+      if (!raw || !raw.trim()) return;
+      const trimmed = raw.trim();
+      let parsed = trimmed.includes('#map=') ? decodeSnapshotFromHash(trimmed.split('#map=')[1].split('&')[0]) : null;
+      if (!parsed) { try { parsed = JSON.parse(trimmed); } catch (e) {} }
+      if (parsed && applySnapshot(parsed, true)) pickerStatus.textContent = `Mapa importado: ${parsed.name || 'Comunidad'}`;
+      else alert('El formato JSON o enlace no es válido.');
+    });
+
+    populateSets('', true);
+    const h = window.location.hash || '';
+    if (h.startsWith('#map=')) {
+      const snap = decodeSnapshotFromHash(h.slice(5).split('&')[0]);
+      if (snap) applySnapshot(snap, false);
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
